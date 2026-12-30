@@ -582,12 +582,91 @@ class LedActionCoordinator:
         )
         await self._push_image(img, force=True)
 
-    async def async_send_image_file(self, image_path: str) -> None:
-        """Load an image file, fit/crop to panel dimensions, and send over BLE."""
-        from PIL import Image, ImageOps
+    async def async_play_animation(
+        self,
+        animation: str,
+        text: str | None = None,
+        duration: int = 20,
+        speed: float = 1.0,
+    ) -> float | None:
+        """Render and stream a native hardware animated GIF scene to the panel.
 
-        def _load() -> Any:
+        Passing ``duration=0`` makes the animation sticky until cleared via
+        ``async_clear_notification`` or a manual page change (ideal for ON AIR).
+        """
+        from .animations import encode_gif_bytes, render_animation_frames
+
+        def _build() -> tuple[bytes, Any]:
+            frames, dur_ms = render_animation_frames(
+                animation=animation,
+                text=text,
+                width=self.width,
+                height=self.height,
+                speed=speed,
+            )
+            if self.rotation % 360:
+                frames = [f.rotate(self.rotation % 360, expand=False) for f in frames]
+            gif_data = encode_gif_bytes(frames, duration_ms=dur_ms)
+            keyframe = frames[len(frames) // 2]
+            return gif_data, keyframe
+
+        gif_bytes, keyframe = await asyncio.to_thread(_build)
+        now_ts = self._monotonic_fn()
+        dur_int = int(duration)
+        expires = float("inf") if dur_int <= 0 else now_ts + dur_int
+        self.active_notification = ActiveNotification(
+            text=text or animation.upper(),
+            icon=None,
+            color="#FFFFFF",
+            accent_color="#FF4B37",
+            expires_at=expires,
+            use_native_scroll=False,
+            effect=f"animation:{animation}",
+        )
+        self.preview_png = render_led_preview_png(keyframe, scale=10)
+        self.preview_updated_at = self._now_fn()
+        self._last_frame_hash = None
+        self._notify_listeners()
+
+        try:
+            if not self.client.is_connected:
+                self.status = STATUS_CONNECTING
+                self._notify_listeners()
+            elapsed = await self.client.async_send_gif(gif_bytes)
+            self.last_frame_ms = elapsed
+            self.last_error = None
+            self.status = STATUS_CONNECTED
+            self._notify_listeners()
+            return elapsed
+        except LedActionBleError as err:
+            self.last_error = str(err)
+            self.status = STATUS_ERROR
+            _LOGGER.warning("[%s] Errore invio animazione GIF: %s", self.address, err)
+            self._notify_listeners()
+            return None
+
+    async def async_send_image_file(self, image_path: str) -> None:
+        """Load an image or animated GIF file, fit to panel dimensions, and send over BLE."""
+        from PIL import Image, ImageOps, ImageSequence
+
+        from .animations import encode_gif_bytes
+
+        def _load() -> tuple[bool, Any, int]:
             with Image.open(image_path) as raw:
+                is_anim = bool(getattr(raw, "is_animated", False))
+                if is_anim:
+                    frames: list[Any] = []
+                    dur_ms = int(raw.info.get("duration") or 90)
+                    for fr in ImageSequence.Iterator(raw):
+                        fitted = ImageOps.fit(
+                            fr.convert("RGB"),
+                            (self.width, self.height),
+                            method=Image.Resampling.NEAREST,
+                        )
+                        if self.rotation % 360:
+                            fitted = fitted.rotate(self.rotation % 360, expand=False)
+                        frames.append(fitted)
+                    return True, frames, dur_ms
                 rgb = raw.convert("RGB")
                 fitted = ImageOps.fit(
                     rgb,
@@ -596,9 +675,24 @@ class LedActionCoordinator:
                 )
                 if self.rotation % 360:
                     fitted = fitted.rotate(self.rotation % 360, expand=False)
-                return fitted
+                return False, fitted, 0
 
-        img = await asyncio.to_thread(_load)
+        is_anim, payload, dur_ms = await asyncio.to_thread(_load)
         self.active_notification = None
         self._custom_override_active = True
-        await self._push_image(img, force=True)
+        if is_anim:
+            gif_bytes = await asyncio.to_thread(encode_gif_bytes, payload, dur_ms)
+            self.preview_png = render_led_preview_png(payload[0], scale=10)
+            self.preview_updated_at = self._now_fn()
+            self._last_frame_hash = None
+            try:
+                elapsed = await self.client.async_send_gif(gif_bytes)
+                self.last_frame_ms = elapsed
+                self.status = STATUS_CONNECTED
+                self.last_error = None
+            except LedActionBleError as err:
+                self.last_error = str(err)
+                self.status = STATUS_ERROR
+            self._notify_listeners()
+            return
+        await self._push_image(payload, force=True)

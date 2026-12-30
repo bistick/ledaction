@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.1.0] - 2026-12-30
+
+### Aggiunto
+- **Animazioni GIF native hardware** (`ledaction.play_animation`): protocollo di upload a finestre con ACK verificato (`03 00 <00|02>`, finestre da 12 KiB, CRC32) così l'animazione gira fluida direttamente sul pannello LED senza saturare il Bluetooth.
+- **7 scene procedurali in pixel-art** (`animations.py`):
+  - `doorbell` (campanella oscillante con onde sonore concentriche),
+  - `on_air` (spia REC pulsante + equalizzatore audio neon per call Teams),
+  - `fireworks` (fuochi d'artificio multicolore con scie e testo festoso),
+  - `vacuum` (robot aspirapolvere con luce frontale che spazza via la polvere),
+  - `window_alert` (flussi di vento ciano e bordo d'avviso),
+  - `aurora` (onde aurora RGB fluide),
+  - `matrix` (pioggia digitale verde stile Matrix).
+- Supporto **GIF animate** anche in `ledaction.send_image` e parametro `duration: 0` per animazioni persistenti (es. `ON AIR` finché sei in riunione).
+- Nuovi flag CLI in `tools/test_panel.py`: `--animation-sheet` per anteprima storyboard e `--animation` per invio diretto.
+
 ## [1.0.0] - 2026-12-30
 
 ### Aggiunto

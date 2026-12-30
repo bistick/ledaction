@@ -23,6 +23,7 @@ from .const import (
     PLATFORMS,
     SERVICE_CLEAR_NOTIFICATION,
     SERVICE_NOTIFY,
+    SERVICE_PLAY_ANIMATION,
     SERVICE_SEND_IMAGE,
     SERVICE_SEND_TEXT,
     SERVICE_SET_PAGES,
@@ -130,12 +131,22 @@ async def _async_register_services(hass: Any) -> None:
         for coord in _resolve_target_coordinators(hass, call):
             await coord.async_clear_notification()
 
+    async def handle_play_animation(call: Any) -> None:
+        for coord in _resolve_target_coordinators(hass, call):
+            await coord.async_play_animation(
+                animation=str(call.data.get("animation", "fireworks")),
+                text=call.data.get("text"),
+                duration=int(call.data.get("duration", 20)),
+                speed=float(call.data.get("speed", 1.0)),
+            )
+
     hass.services.async_register(DOMAIN, SERVICE_NOTIFY, handle_notify)
     hass.services.async_register(DOMAIN, SERVICE_SET_PAGES, handle_set_pages)
     hass.services.async_register(DOMAIN, SERVICE_SHOW_SENSOR, handle_show_sensor)
     hass.services.async_register(DOMAIN, SERVICE_SEND_TEXT, handle_send_text)
     hass.services.async_register(DOMAIN, SERVICE_SEND_IMAGE, handle_send_image)
     hass.services.async_register(DOMAIN, SERVICE_CLEAR_NOTIFICATION, handle_clear_notification)
+    hass.services.async_register(DOMAIN, SERVICE_PLAY_ANIMATION, handle_play_animation)
 
 
 async def async_setup_entry(hass: Any, entry: Any) -> bool:

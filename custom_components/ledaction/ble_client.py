@@ -17,6 +17,7 @@ from typing import Any
 from .const import (
     FRAME_ACK_TIMEOUT_S,
     FRAME_VALIDATION_EVERY,
+    GIF_ACK_TIMEOUT_S,
     HANDSHAKE_ACK_TIMEOUT_S,
     MAX_MISSED_ACKS_BEFORE_RECONNECT,
     NOTIFY_UUID,
@@ -27,6 +28,7 @@ from .protocol import (
     FRAME_VALIDATION,
     HANDSHAKE_VERSION,
     build_brightness_command,
+    build_gif_windows,
     build_handshake_hello,
     build_native_text_payload,
     build_native_text_preamble,
@@ -35,9 +37,11 @@ from .protocol import (
     build_power_command,
     bytes_to_hex,
     chunk_bytes,
+    is_final_ack,
     is_frame_ack,
     is_hello_ack,
     is_version_ack,
+    is_window_ack,
     resolve_effect_code,
     safe_chunk_size_for_mtu,
 )
@@ -73,6 +77,8 @@ class LedActionBleClient:
         self._hello_ack = asyncio.Event()
         self._version_ack = asyncio.Event()
         self._frame_ack = asyncio.Event()
+        self._window_ack = asyncio.Event()
+        self._final_ack = asyncio.Event()
 
         self._handshake_done = False
         self._frames_since_validation = 0
@@ -99,6 +105,10 @@ class LedActionBleClient:
             self._version_ack.set()
         if is_frame_ack(payload):
             self._frame_ack.set()
+        if is_window_ack(payload):
+            self._window_ack.set()
+        if is_final_ack(payload):
+            self._final_ack.set()
 
     def _handle_disconnected(self, _client: Any) -> None:
         _LOGGER.debug("[%s] BLE link disconnected", self._address)
@@ -290,6 +300,64 @@ class LedActionBleClient:
                     self.last_error = str(err)
                     _LOGGER.debug(
                         "[%s] send_png attempt %d failed: %s",
+                        self._address,
+                        attempt + 1,
+                        err,
+                    )
+                    if attempt == 0:
+                        await self._disconnect_unlocked()
+                        await asyncio.sleep(0.5)
+            raise LedActionBleError(str(last_err)) from last_err
+
+    async def async_send_gif(self, gif_bytes: bytes, save_slot: int = 0) -> float:
+        """Upload an animated GIF using windowed ACK framing and return elapsed ms."""
+        windows = build_gif_windows(gif_bytes, save_slot=save_slot)
+        async with self._send_lock:
+            last_err: Exception | None = None
+            for attempt in range(2):
+                try:
+                    await self._ensure_connected_unlocked()
+                    t0 = time.monotonic()
+                    self._final_ack.clear()
+                    for win in windows:
+                        self._window_ack.clear()
+                        await self._write_chunked_unlocked(win, response=True)
+                        try:
+                            await asyncio.wait_for(
+                                self._window_ack.wait(), timeout=GIF_ACK_TIMEOUT_S
+                            )
+                        except TimeoutError as err:
+                            self._missed_acks += 1
+                            if (
+                                self._missed_acks >= MAX_MISSED_ACKS_BEFORE_RECONNECT
+                                or self._client is None
+                                or not self._client.is_connected
+                            ):
+                                await self._disconnect_unlocked()
+                            raise LedActionBleError(
+                                "Timeout ACK finestra GIF dal pannello."
+                            ) from err
+                    if not self._final_ack.is_set():
+                        try:
+                            await asyncio.wait_for(
+                                self._final_ack.wait(), timeout=GIF_ACK_TIMEOUT_S
+                            )
+                        except TimeoutError as err:
+                            self._missed_acks += 1
+                            raise LedActionBleError(
+                                "Timeout ACK finale GIF dal pannello."
+                            ) from err
+
+                    self._missed_acks = 0
+                    elapsed_ms = round((time.monotonic() - t0) * 1000.0, 1)
+                    self.last_frame_ms = elapsed_ms
+                    self.last_error = None
+                    return elapsed_ms
+                except Exception as err:
+                    last_err = err
+                    self.last_error = str(err)
+                    _LOGGER.debug(
+                        "[%s] send_gif attempt %d failed: %s",
                         self._address,
                         attempt + 1,
                         err,

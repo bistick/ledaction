@@ -16,6 +16,7 @@ from collections.abc import Callable
 
 from .const import (
     DEFAULT_BLE_CHUNK_SIZE,
+    GIF_WINDOW_SIZE,
     MAX_BLE_CHUNK_SIZE,
     MIN_BLE_CHUNK_SIZE,
     NATIVE_TEXT_EFFECTS,
@@ -82,6 +83,46 @@ def is_version_ack(data: bytes | bytearray) -> bool:
 def is_frame_ack(data: bytes | bytearray) -> bool:
     """Match PNG frame acknowledgement (``05 00 02 00 03``)."""
     return len(data) >= 3 and data[0] == 0x05 and data[2] == 0x02
+
+
+def is_window_ack(data: bytes | bytearray) -> bool:
+    """Match windowed GIF/image upload ACK (``05 xx xx xx <0|1|3>``)."""
+    return len(data) >= 5 and data[0] == 0x05 and data[4] in (0, 1, 3)
+
+
+def is_final_ack(data: bytes | bytearray) -> bool:
+    """Match final upload completion ACK (``05 xx xx xx 03``)."""
+    return len(data) >= 5 and data[0] == 0x05 and data[4] == 3
+
+
+def build_gif_windows(gif_bytes: bytes, save_slot: int = 0) -> list[bytes]:
+    """Split raw animated GIF bytes into windowed BLE frames.
+
+    Verified against ``lucagoc/pypixelcolor`` (``send_image.py``):
+    - Window size: 12288 bytes (12 KiB)
+    - Header: ``03 00 <00|02>`` + size(u32 LE) + crc32(u32 LE) + ``02 <slot>``
+    - Prefix: ``(2 + len(header + chunk))`` as u16 LE
+    """
+    if not gif_bytes:
+        raise ValueError("gif_bytes must not be empty")
+    size_bytes = len(gif_bytes).to_bytes(4, "little")
+    crc_bytes = (zlib.crc32(gif_bytes) & 0xFFFFFFFF).to_bytes(4, "little")
+    slot_byte = save_slot & 0xFF
+
+    windows: list[bytes] = []
+    pos = 0
+    window_index = 0
+    while pos < len(gif_bytes):
+        window_end = min(pos + GIF_WINDOW_SIZE, len(gif_bytes))
+        chunk = gif_bytes[pos:window_end]
+        option = 0x00 if window_index == 0 else 0x02
+        header = bytes([0x03, 0x00, option]) + size_bytes + crc_bytes + bytes([0x02, slot_byte])
+        frame = header + chunk
+        prefix = (2 + len(frame)).to_bytes(2, "little")
+        windows.append(prefix + frame)
+        window_index += 1
+        pos = window_end
+    return windows
 
 
 def build_power_command(on: bool) -> bytes:

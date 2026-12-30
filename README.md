@@ -47,6 +47,7 @@ Funziona direttamente tramite:
 
 ## Servizi disponibili
 
+- `ledaction.play_animation` — genera e carica una scena **GIF animata nativa** nella memoria del pannello (`doorbell`, `on_air`, `fireworks`, `vacuum`, `window_alert`, `aurora`, `matrix`), con testo opzionale, durata (`0` = persistente) e velocità.
 - `ledaction.notify` — mostra una notifica temporanea (`message`, `duration`, `icon`, `color`, `accent_color`, `scroll`, `effect`).
 - `ledaction.set_pages` — imposta e salva in memoria persistente la lista delle pagine del carosello.
 - `ledaction.show_sensor` — visualizza una scheda sensore al volo.

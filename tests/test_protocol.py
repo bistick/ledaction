@@ -11,6 +11,7 @@ from custom_components.ledaction.protocol import (
     FRAME_VALIDATION,
     HANDSHAKE_VERSION,
     build_brightness_command,
+    build_gif_windows,
     build_handshake_hello,
     build_native_text_payload,
     build_native_text_preamble,
@@ -18,9 +19,11 @@ from custom_components.ledaction.protocol import (
     build_png_frame,
     build_power_command,
     chunk_bytes,
+    is_final_ack,
     is_frame_ack,
     is_hello_ack,
     is_version_ack,
+    is_window_ack,
     resolve_effect_code,
     reverse_bits_byte,
     safe_chunk_size_for_mtu,
@@ -135,3 +138,36 @@ def test_native_text_type4_payload() -> None:
         assert pkt[13:15] == b"\x00\x65"
         assert body[0] == len(text)
         assert body[4] == 1
+
+
+def test_build_gif_windows_and_acks() -> None:
+    # Single-window GIF (< 12 KiB)
+    small_gif = b"GIF89a" + b"\x42" * 500
+    wins = build_gif_windows(small_gif, save_slot=0)
+    assert len(wins) == 1
+    w0 = wins[0]
+    assert int.from_bytes(w0[0:2], "little") == len(w0)
+    assert w0[2:5] == bytes([0x03, 0x00, 0x00])
+    assert int.from_bytes(w0[5:9], "little") == len(small_gif)
+    assert int.from_bytes(w0[9:13], "little") == (zlib.crc32(small_gif) & 0xFFFFFFFF)
+    assert w0[13:15] == bytes([0x02, 0x00])
+    assert w0[15:] == small_gif
+
+    # Multi-window GIF (> 12 KiB)
+    big_gif = b"GIF89a" + b"\xAB" * 15000
+    mw = build_gif_windows(big_gif, save_slot=2)
+    assert len(mw) == 2
+    assert mw[0][4] == 0x00  # first window option
+    assert mw[1][4] == 0x02  # continuation window option
+    assert mw[0][14] == 0x02  # save_slot
+    assert mw[0][15:] + mw[1][15:] == big_gif
+
+    with pytest.raises(ValueError):
+        build_gif_windows(b"")
+
+    assert is_window_ack(bytes.fromhex("05 00 03 00 00"))
+    assert is_window_ack(bytes.fromhex("05 00 03 00 01"))
+    assert is_window_ack(bytes.fromhex("05 00 03 00 03"))
+    assert not is_window_ack(bytes.fromhex("05 00 03 00 02"))
+    assert is_final_ack(bytes.fromhex("05 00 03 00 03"))
+    assert not is_final_ack(bytes.fromhex("05 00 03 00 01"))

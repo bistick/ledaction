@@ -170,3 +170,49 @@ clear_notification:
   target:
     device:
       integration: ledaction
+
+play_animation:
+  name: Avvia animazione GIF nativa
+  description: Genera e carica direttamente nella memoria del pannello una scena animata fluida (senza saturare il Bluetooth).
+  target:
+    device:
+      integration: ledaction
+  fields:
+    animation:
+      name: Animazione
+      description: Scena animata da riprodurre sul pannello.
+      required: true
+      default: fireworks
+      selector:
+        select:
+          options:
+            - doorbell
+            - on_air
+            - fireworks
+            - vacuum
+            - window_alert
+            - aurora
+            - matrix
+    text:
+      name: Testo (opzionale)
+      description: Testo breve sovrapposto all'animazione (es. CITOFONO!, ON AIR, CIAO!).
+      selector:
+        text:
+    duration:
+      name: Durata (secondi)
+      description: Per quanti secondi mostrare l'animazione prima di tornare al carosello (0 = resta attiva finché non viene chiusa).
+      default: 20
+      selector:
+        number:
+          min: 0
+          max: 3600
+          unit_of_measurement: s
+    speed:
+      name: Velocità
+      description: Moltiplicatore velocità animazione (0.5 lento – 2.0 veloce).
+      default: 1.0
+      selector:
+        number:
+          min: 0.4
+          max: 2.5
+          step: 0.1

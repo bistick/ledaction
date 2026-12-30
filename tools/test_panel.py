@@ -22,8 +22,13 @@ if str(ROOT) not in sys.path:
 
 from PIL import Image, ImageDraw
 
+from custom_components.ledaction.animations import (
+    encode_gif_bytes,
+    render_animation_frames,
+    render_animation_storyboard,
+)
 from custom_components.ledaction.ble_client import LedActionBleClient
-from custom_components.ledaction.const import DEVICE_NAME_MARKER, SERVICE_UUID
+from custom_components.ledaction.const import ANIMATION_NAMES, DEVICE_NAME_MARKER, SERVICE_UUID
 from custom_components.ledaction.renderer import (
     image_to_png_bytes,
     parse_color,
@@ -143,6 +148,11 @@ def build_demo_sheet(width: int = 64, height: int = 16, scale: int = 8) -> Image
 def _cmd_preview(args: argparse.Namespace) -> None:
     out_path = Path(args.out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
+    if args.animation_sheet:
+        sheet = render_animation_storyboard(width=args.width, height=args.height, scale=max(3, min(6, args.scale)))
+        sheet.save(out_path, format="PNG")
+        print(f"Salvato storyboard animazioni: {out_path} ({sheet.width}x{sheet.height})")
+        return
     if args.demo_sheet:
         sheet = build_demo_sheet(width=args.width, height=args.height, scale=args.scale)
         sheet.save(out_path, format="PNG")
@@ -194,7 +204,20 @@ async def _cmd_send(args: argparse.Namespace) -> None:
         if args.brightness is not None:
             await client.async_set_brightness(args.brightness)
             print(f"Luminosita impostata: {args.brightness}%")
-        if args.image:
+        if args.animation:
+            frames, dur_ms = render_animation_frames(
+                animation=args.animation,
+                text=args.text,
+                width=args.width,
+                height=args.height,
+                speed=args.speed,
+            )
+            if args.rotation % 360:
+                frames = [f.rotate(args.rotation % 360, expand=False) for f in frames]
+            gif_bytes = encode_gif_bytes(frames, duration_ms=dur_ms)
+            ms = await client.async_send_gif(gif_bytes)
+            print(f"Animazione GIF '{args.animation}' ({len(gif_bytes)} B) inviata in {ms} ms")
+        elif args.image:
             raw = Path(args.image).read_bytes()
             ms = await client.async_send_png(raw)
             print(f"Immagine inviata in {ms} ms")
@@ -254,6 +277,7 @@ def main() -> None:
 
     p_prev = sub.add_parser("preview", help="Genera anteprima PNG offline senza Bluetooth")
     p_prev.add_argument("--demo-sheet", action="store_true", help="Genera foglio con tutti i layout")
+    p_prev.add_argument("--animation-sheet", action="store_true", help="Genera storyboard di tutte le animazioni GIF")
     p_prev.add_argument("--type", default="clock")
     p_prev.add_argument("--icon", default=None)
     p_prev.add_argument("--label", default=None)
@@ -286,6 +310,8 @@ def main() -> None:
     p_send.add_argument("--background", default="#000000")
     p_send.add_argument("--native-scroll", action="store_true")
     p_send.add_argument("--effect", default="scroll_left")
+    p_send.add_argument("--animation", default=None, choices=ANIMATION_NAMES)
+    p_send.add_argument("--speed", type=float, default=1.0)
     p_send.add_argument("--image", default=None)
     p_send.add_argument("--power", default=None, choices=("on", "off"))
     p_send.add_argument("--brightness", type=int, default=None)

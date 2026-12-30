@@ -84,6 +84,20 @@ SERVICE_SHOW_SENSOR = "show_sensor"
 SERVICE_SEND_TEXT = "send_text"
 SERVICE_SEND_IMAGE = "send_image"
 SERVICE_CLEAR_NOTIFICATION = "clear_notification"
+SERVICE_PLAY_ANIMATION = "play_animation"
+
+# Native hardware GIF upload
+GIF_WINDOW_SIZE = 12 * 1024
+GIF_ACK_TIMEOUT_S = 8.0
+ANIMATION_NAMES: tuple[str, ...] = (
+    "doorbell",
+    "on_air",
+    "fireworks",
+    "vacuum",
+    "window_alert",
+    "aurora",
+    "matrix",
+)
 
 # Platforms
 PLATFORMS: tuple[str, ...] = (
