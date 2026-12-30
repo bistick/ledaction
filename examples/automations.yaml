@@ -1,0 +1,139 @@
+# Automazioni di esempio pronte all'uso per Home Assistant
+# Sostituisci i nomi delle entità (sensor.*, weather.*, light.*) con i tuoi.
+
+- id: ledaction_setup_carosello
+  alias: "Pannello LED Action - Configura carosello informativo"
+  description: "Imposta e salva le pagine del pannello informativo con un solo clic (o all'avvio)."
+  triggers:
+    - trigger: homeassistant
+      event: start
+  actions:
+    - action: ledaction.set_pages
+      data:
+        pages:
+          - id: orologio_casa
+            name: "Orologio + Casa"
+            type: clock_temp
+            entity: sensor.temperatura_soggiorno
+            unit: "°"
+            decimals: 1
+            duration: 12
+
+          - id: meteo
+            name: "Meteo"
+            type: weather
+            entity: weather.forecast_casa
+            attribute: temperature
+            unit: "°"
+            decimals: 0
+            duration: 10
+
+          - id: energia
+            name: "Energia"
+            type: dual_sensor
+            label: "PV"
+            entity: sensor.fotovoltaico_potenza
+            color: "#FFD700"
+            label2: "USO"
+            entity2: sensor.consumo_casa_potenza
+            color2: "#00E1FF"
+            duration: 10
+
+          - id: batteria
+            name: "Batteria"
+            type: progress
+            icon: battery
+            label: "BATT"
+            entity: sensor.accumulo_soc
+            unit: "%"
+            decimals: 0
+            min: 0
+            max: 100
+            duration: 8
+
+          - id: temperature_in_out
+            name: "Temp IN/OUT"
+            type: dual_sensor
+            label: "IN"
+            entity: sensor.temperatura_soggiorno
+            unit: "°"
+            decimals: 1
+            color: "#41E173"
+            label2: "OUT"
+            entity2: sensor.temperatura_esterna
+            unit2: "°"
+            decimals2: 1
+            color2: "#FF9F1C"
+            duration: 8
+
+- id: ledaction_notifica_lavatrice
+  alias: "Pannello LED Action - Notifica fine lavatrice"
+  triggers:
+    - trigger: state
+      entity_id: binary_sensor.lavatrice_in_funzione
+      from: "on"
+      to: "off"
+  actions:
+    - action: ledaction.notify
+      data:
+        message: "LAVATRICE FINITA!"
+        icon: washing
+        color: "#00E1FF"
+        accent_color: "#2DE65F"
+        duration: 20
+
+- id: ledaction_notifica_campanello
+  alias: "Pannello LED Action - Notifica campanello (scorrevole)"
+  triggers:
+    - trigger: state
+      entity_id: binary_sensor.campanello
+      to: "on"
+  actions:
+    - action: ledaction.notify
+      data:
+        message: "QUALCUNO ALLA PORTA!"
+        icon: bell
+        color: "#FFD700"
+        scroll: true
+        effect: scroll_left
+        duration: 15
+
+- id: ledaction_dimmer_notturno
+  alias: "Pannello LED Action - Dimmer automatico sera/notte"
+  triggers:
+    - trigger: time
+      at: "22:30:00"
+      id: sera
+    - trigger: time
+      at: "00:30:00"
+      id: notte
+    - trigger: time
+      at: "07:00:00"
+      id: mattina
+  actions:
+    - choose:
+        - conditions:
+            - condition: trigger
+              id: sera
+          sequence:
+            - action: light.turn_on
+              target:
+                entity_id: light.pannello_led_action_display
+              data:
+                brightness_pct: 15
+        - conditions:
+            - condition: trigger
+              id: notte
+          sequence:
+            - action: light.turn_off
+              target:
+                entity_id: light.pannello_led_action_display
+        - conditions:
+            - condition: trigger
+              id: mattina
+          sequence:
+            - action: light.turn_on
+              target:
+                entity_id: light.pannello_led_action_display
+              data:
+                brightness_pct: 70

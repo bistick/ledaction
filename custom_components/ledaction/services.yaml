@@ -1,0 +1,172 @@
+notify:
+  name: Invia notifica sul pannello
+  description: Mostra temporaneamente un avviso sul pannello LED e poi riprende il carosello.
+  target:
+    device:
+      integration: ledaction
+  fields:
+    message:
+      name: Messaggio
+      description: Testo da visualizzare sul pannello.
+      required: true
+      selector:
+        text:
+    duration:
+      name: Durata (secondi)
+      description: Per quanti secondi mostrare la notifica prima di tornare al carosello.
+      default: 10
+      selector:
+        number:
+          min: 1
+          max: 300
+          unit_of_measurement: s
+    icon:
+      name: Icona
+      description: Nome dell'icona pixel-art (es. bell, alert, washing, mail, trash, sun, rain).
+      default: bell
+      selector:
+        text:
+    color:
+      name: Colore testo
+      default: "#FFD700"
+      selector:
+        text:
+    accent_color:
+      name: Colore bordo
+      default: "#FF4B37"
+      selector:
+        text:
+    scroll:
+      name: Scorrimento nativo hardware
+      description: Usa lo scorrimento nativo del pannello per messaggi lunghi.
+      default: false
+      selector:
+        boolean:
+    effect:
+      name: Effetto nativo
+      default: scroll_left
+      selector:
+        select:
+          options:
+            - fixed
+            - scroll_left
+            - scroll_right
+            - blinking
+            - breathing
+            - snowflake
+            - laser
+
+set_pages:
+  name: Imposta pagine carosello
+  description: Sostituisce e salva le pagine del pannello informativo.
+  target:
+    device:
+      integration: ledaction
+  fields:
+    pages:
+      name: Pagine
+      description: Lista YAML/JSON di pagine (clock, clock_temp, weather, sensor, dual_sensor, progress, text, alert).
+      required: true
+      selector:
+        object:
+
+show_sensor:
+  name: Mostra sensore temporaneo
+  description: Visualizza una scheda sensore personalizzata sul pannello.
+  target:
+    device:
+      integration: ledaction
+  fields:
+    label:
+      name: Etichetta
+      required: true
+      selector:
+        text:
+    value:
+      name: Valore
+      required: true
+      selector:
+        text:
+    icon:
+      name: Icona
+      default: home
+      selector:
+        text:
+    color:
+      name: Colore
+      default: "#00E1FF"
+      selector:
+        text:
+    duration:
+      name: Durata (secondi, opzionale)
+      selector:
+        number:
+          min: 1
+          max: 300
+          unit_of_measurement: s
+
+send_text:
+  name: Invia testo libero
+  description: Mostra testo personalizzato (PNG statico nitido o scorrimento nativo hardware).
+  target:
+    device:
+      integration: ledaction
+  fields:
+    text:
+      name: Testo
+      required: true
+      selector:
+        text:
+    color:
+      name: Colore testo
+      default: "#FFFFFF"
+      selector:
+        text:
+    background:
+      name: Colore sfondo
+      default: "#000000"
+      selector:
+        text:
+    icon:
+      name: Icona (opzionale)
+      selector:
+        text:
+    native_scroll:
+      name: Scorrimento nativo hardware
+      default: false
+      selector:
+        boolean:
+    effect:
+      name: Effetto nativo
+      default: scroll_left
+      selector:
+        select:
+          options:
+            - fixed
+            - scroll_left
+            - scroll_right
+            - blinking
+            - breathing
+            - snowflake
+            - laser
+
+send_image:
+  name: Invia immagine PNG
+  description: Ridimensiona e invia un file immagine locale sul pannello LED.
+  target:
+    device:
+      integration: ledaction
+  fields:
+    image_path:
+      name: Percorso immagine
+      description: Percorso completo sul server Home Assistant (es. /config/www/logo.png).
+      required: true
+      selector:
+        text:
+
+clear_notification:
+  name: Chiudi notifica
+  description: Rimuove immediatamente una notifica attiva e torna al carosello.
+  target:
+    device:
+      integration: ledaction

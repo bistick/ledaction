@@ -1,0 +1,10 @@
+[project]
+name = "ledaction"
+version = "1.0.0"
+description = "Home Assistant custom integration for Action B.K. Light ACT1033/ACT1025/ACT1026 BLE LED matrices"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-ra"

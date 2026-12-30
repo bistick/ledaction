@@ -1,0 +1,104 @@
+{
+  "config": {
+    "step": {
+      "bluetooth_confirm": {
+        "title": "Confirm LED Action panel",
+        "description": "Found **{name}**. Choose your panel resolution.",
+        "data": {
+          "name": "Name",
+          "panel_preset": "Panel model / resolution"
+        }
+      },
+      "user": {
+        "title": "Add LED Action panel",
+        "description": "Select a discovered `LED_BLE_*` panel or enter its Bluetooth MAC address manually.",
+        "data": {
+          "address": "Bluetooth MAC address",
+          "name": "Name",
+          "panel_preset": "Panel model / resolution"
+        }
+      }
+    },
+    "error": {
+      "invalid_address": "Invalid Bluetooth MAC address."
+    },
+    "abort": {
+      "already_configured": "This panel is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "LED Action info-panel options",
+        "description": "Configure resolution, rotation, quick sensor entities, or paste custom JSON pages.",
+        "data": {
+          "width": "Width (px)",
+          "height": "Height (px)",
+          "rotation": "Rotation (degrees)",
+          "rotation_interval": "Page rotation interval (seconds)",
+          "temp_entity": "Indoor temperature sensor (quick setup)",
+          "weather_entity": "Weather entity (quick setup)",
+          "solar_entity": "Solar power sensor (quick setup)",
+          "power_entity": "Home power sensor (quick setup)",
+          "battery_entity": "Battery % sensor (quick setup)",
+          "pages_json": "Custom pages JSON (leave empty to build from quick sensors)"
+        }
+      }
+    },
+    "error": {
+      "invalid_pages_json": "Pages JSON must be a valid JSON list."
+    }
+  },
+  "entity": {
+    "light": {
+      "panel_light": {
+        "name": "Display"
+      }
+    },
+    "switch": {
+      "auto_rotate": {
+        "name": "Auto rotation"
+      }
+    },
+    "select": {
+      "active_page_select": {
+        "name": "Active page"
+      }
+    },
+    "number": {
+      "rotation_interval": {
+        "name": "Rotation interval"
+      }
+    },
+    "button": {
+      "prev_page": {
+        "name": "Previous page"
+      },
+      "next_page": {
+        "name": "Next page"
+      },
+      "refresh_display": {
+        "name": "Refresh display"
+      },
+      "clear_notification": {
+        "name": "Clear notification"
+      }
+    },
+    "image": {
+      "display_preview": {
+        "name": "Preview"
+      }
+    },
+    "sensor": {
+      "status": {
+        "name": "Connection status"
+      },
+      "current_page": {
+        "name": "Current page"
+      },
+      "frame_latency": {
+        "name": "Frame latency"
+      }
+    }
+  }
+}

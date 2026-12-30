@@ -1,0 +1,104 @@
+{
+  "config": {
+    "step": {
+      "bluetooth_confirm": {
+        "title": "Conferma pannello LED Action",
+        "description": "Trovato **{name}**. Seleziona la risoluzione del tuo pannello.",
+        "data": {
+          "name": "Nome",
+          "panel_preset": "Modello / risoluzione pannello"
+        }
+      },
+      "user": {
+        "title": "Aggiungi pannello LED Action",
+        "description": "Seleziona un pannello `LED_BLE_*` rilevato oppure inserisci manualmente l'indirizzo MAC Bluetooth.",
+        "data": {
+          "address": "Indirizzo MAC Bluetooth",
+          "name": "Nome",
+          "panel_preset": "Modello / risoluzione pannello"
+        }
+      }
+    },
+    "error": {
+      "invalid_address": "Indirizzo MAC Bluetooth non valido."
+    },
+    "abort": {
+      "already_configured": "Questo pannello è già configurato."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opzioni pannello informativo LED Action",
+        "description": "Configura risoluzione, rotazione, sensori rapidi oppure incolla la configurazione JSON delle pagine.",
+        "data": {
+          "width": "Larghezza (px)",
+          "height": "Altezza (px)",
+          "rotation": "Rotazione (gradi)",
+          "rotation_interval": "Intervallo rotazione pagine (secondi)",
+          "temp_entity": "Sensore temperatura interna (rapido)",
+          "weather_entity": "Entità meteo (rapido)",
+          "solar_entity": "Sensore fotovoltaico (rapido)",
+          "power_entity": "Sensore consumi casa (rapido)",
+          "battery_entity": "Sensore batteria % (rapido)",
+          "pages_json": "JSON pagine personalizzate (lascia vuoto per generare dai sensori rapidi)"
+        }
+      }
+    },
+    "error": {
+      "invalid_pages_json": "Il JSON delle pagine deve essere una lista valida."
+    }
+  },
+  "entity": {
+    "light": {
+      "panel_light": {
+        "name": "Display"
+      }
+    },
+    "switch": {
+      "auto_rotate": {
+        "name": "Rotazione automatica"
+      }
+    },
+    "select": {
+      "active_page_select": {
+        "name": "Pagina attiva"
+      }
+    },
+    "number": {
+      "rotation_interval": {
+        "name": "Intervallo rotazione"
+      }
+    },
+    "button": {
+      "prev_page": {
+        "name": "Pagina precedente"
+      },
+      "next_page": {
+        "name": "Pagina successiva"
+      },
+      "refresh_display": {
+        "name": "Aggiorna display"
+      },
+      "clear_notification": {
+        "name": "Chiudi notifica"
+      }
+    },
+    "image": {
+      "display_preview": {
+        "name": "Anteprima"
+      }
+    },
+    "sensor": {
+      "status": {
+        "name": "Stato connessione"
+      },
+      "current_page": {
+        "name": "Pagina corrente"
+      },
+      "frame_latency": {
+        "name": "Latenza frame"
+      }
+    }
+  }
+}

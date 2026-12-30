@@ -1,0 +1,65 @@
+# Scheda Lovelace pronta all'uso per controllare il pannello LED Action
+# Incolla in una nuova scheda "Manuale" della dashboard di Home Assistant.
+# Controlla che gli entity_id corrispondano al nome scelto in fase di setup.
+
+type: vertical-stack
+cards:
+  - type: picture-entity
+    entity: image.pannello_led_action_anteprima
+    name: Pannello LED Action (Live)
+    show_state: false
+    show_name: true
+
+  - type: entities
+    title: Controlli pannello informativo
+    show_header_toggle: false
+    entities:
+      - entity: light.pannello_led_action_display
+        name: Display / Luminosità
+      - entity: switch.pannello_led_action_rotazione_automatica
+        name: Rotazione automatica
+      - entity: select.pannello_led_action_pagina_attiva
+        name: Pagina attiva
+      - entity: number.pannello_led_action_intervallo_rotazione
+        name: Durata pagina (s)
+      - entity: sensor.pannello_led_action_pagina_corrente
+        name: Visualizzata ora
+      - entity: sensor.pannello_led_action_stato_connessione
+        name: Stato Bluetooth
+      - entity: sensor.pannello_led_action_latenza_frame
+        name: Latenza invio
+
+  - type: horizontal-stack
+    cards:
+      - type: button
+        name: Prec
+        icon: mdi:chevron-left
+        tap_action:
+          action: call-service
+          service: button.press
+          target:
+            entity_id: button.pannello_led_action_pagina_precedente
+      - type: button
+        name: Aggiorna
+        icon: mdi:refresh
+        tap_action:
+          action: call-service
+          service: button.press
+          target:
+            entity_id: button.pannello_led_action_aggiorna_display
+      - type: button
+        name: Succ
+        icon: mdi:chevron-right
+        tap_action:
+          action: call-service
+          service: button.press
+          target:
+            entity_id: button.pannello_led_action_pagina_successiva
+      - type: button
+        name: Chiudi avviso
+        icon: mdi:bell-off-outline
+        tap_action:
+          action: call-service
+          service: button.press
+          target:
+            entity_id: button.pannello_led_action_chiudi_notifica
